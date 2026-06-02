@@ -1,0 +1,85 @@
+name: Quality Release Automation Pipeline
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  release-quality-gates:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Set up Java for JMeter
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y jmeter
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Install Newman dependencies
+        run: |
+          npm install
+
+      - name: Run PyTest UI and API Release Gates
+        run: |
+          pytest tests/ui tests/api --headless
+
+      - name: Run Postman Newman Release Gate
+        run: |
+          npm run test:postman
+
+      - name: Run JMeter Performance Release Gate
+        run: |
+          mkdir -p reports/jmeter
+          rm -rf reports/jmeter/html-report reports/jmeter/results.jtl
+          jmeter -n \
+            -t performance/jmeter/release_gate_performance.jmx \
+            -l reports/jmeter/results.jtl \
+            -e \
+            -o reports/jmeter/html-report
+
+      - name: Upload PyTest Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-release-report
+          path: reports/pytest-release-report.html
+
+      - name: Upload Postman Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postman-release-report
+          path: reports/postman/postman-release-report.html
+
+      - name: Upload JMeter Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jmeter-release-report
+          path: reports/jmeter/html-report

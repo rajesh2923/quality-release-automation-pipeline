@@ -1,0 +1,9 @@
+{
+  "name": "quality-release-automation-pipeline",
+  "version": "1.0.0",
+  "description": "Release quality gate automation using Selenium, Postman/Newman, JMeter and GitHub Actions",
+  "scripts": {
+    "test:postman": "newman run postman/release_gate_api_collection.json -r cli,htmlextra --reporter-htmlextra-export reports/postman/postman-release-report.html"
+  },
+  "devDependencies": {}
+}

@@ -1,0 +1,10 @@
+ui:
+  base_url: "https://www.saucedemo.com/"
+  username: "standard_user"
+  password: "secret_sauce"
+
+api:
+  base_url: "https://jsonplaceholder.typicode.com"
+
+performance:
+  base_url: "https://www.saucedemo.com/"
